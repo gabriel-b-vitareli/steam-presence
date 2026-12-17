@@ -1,0 +1,23 @@
+{
+  "name": "steampresence",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Show what you're playing on Steam in your GitHub README",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "examples": "esbuild scripts/make-examples.ts --bundle --platform=node --format=esm --outfile=dist/examples.mjs && node dist/examples.mjs",
+    "check": "npm run typecheck && npm test && wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261201.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.170.0"
+  }
+}

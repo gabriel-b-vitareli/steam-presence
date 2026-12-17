@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SteamPresence: your current Steam game in your README</title>
+<meta name="description" content="A free, open source card that shows what you are playing on Steam.">
+<style>
+  :root { color-scheme: light dark; --bg:#eef2f6; --panel:#fff; --text:#17212e; --muted:#546376; --line:#cfd9e4; --accent:#1464a5; --live:#4c7a0b; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#111720; --panel:#1b2533; --text:#eef3f8; --muted:#9fadbd; --line:#323f52; --accent:#66c0f4; --live:#90ba3c; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif; }
+  main { max-width:760px; margin:auto; padding:56px 20px 72px; }
+  h1 { font-size:clamp(2rem,6vw,3rem); line-height:1.1; margin:0 0 12px; letter-spacing:-.02em; }
+  h2 { font-size:1.3rem; margin:44px 0 8px; }
+  p { max-width:62ch; color:var(--muted); }
+  a { color:var(--accent); }
+  .builder { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:20px; margin-top:28px; }
+  .fields { display:flex; flex-wrap:wrap; gap:12px; align-items:end; }
+  label { font-size:.9rem; color:var(--muted); }
+  label.check { display:flex; gap:6px; align-items:center; }
+  input[type=text], select { display:block; font:inherit; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--text); }
+  input[type=text] { width:14.5em; max-width:100%; }
+  button { font:inherit; padding:8px 16px; border:0; border-radius:6px; background:var(--accent); color:var(--panel); cursor:pointer; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  img { display:block; max-width:100%; height:auto; margin:20px 0; }
+  pre { background:var(--bg); padding:12px; border-radius:6px; overflow-x:auto; font-size:.85rem; }
+  #message { min-height:1.6em; margin:0; color:var(--live); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Show what you're playing on Steam</h1>
+  <p>SteamPresence is a free, open source card for your GitHub profile README. No account and no API key: one line of Markdown.</p>
+
+  <div class="builder">
+    <div class="fields">
+      <label>SteamID64<input type="text" id="id" inputmode="numeric" maxlength="17" placeholder="7656119…"></label>
+      <label>Theme<select id="theme"><option>dark</option><option>light</option></select></label>
+      <label>Layout<select id="layout"><option>horizontal</option><option>compact</option></select></label>
+      <label class="check"><input type="checkbox" id="show_avatar" checked>Avatar</label>
+      <label class="check"><input type="checkbox" id="show_username" checked>Name</label>
+      <label class="check"><input type="checkbox" id="show_status" checked>Status</label>
+    </div>
+    <img id="preview" src="/example.svg" width="460" height="291" alt="Example card (illustrative data)">
+    <pre><code id="markdown">![SteamPresence](https://YOUR-DOMAIN/api/steam?id=76561198000000000)</code></pre>
+    <button type="button" id="copy">Copy Markdown</button>
+    <p id="message" role="status">The card above is an example. Enter your SteamID64 to preview yours.</p>
+  </div>
+
+  <h2>Find your SteamID64</h2>
+  <p>In Steam, click your account name, then <strong>Account details</strong>. The Steam ID is near the top. If your profile URL looks like <code>steamcommunity.com/profiles/7656119…</code>, the number is your ID. With a custom URL, add <code>?xml=1</code> to your profile address and look for <code>steamID64</code>.</p>
+
+  <h2>Make your activity public</h2>
+  <p>In your Steam profile, choose <strong>Edit profile</strong>, then <strong>Privacy settings</strong>. Set <strong>My profile</strong> and <strong>Game details</strong> to <strong>Public</strong>. If you appear invisible or offline, the card shows you as offline.</p>
+
+  <h2>How fresh is it?</h2>
+  <p>Activity is cached for about 45 to 60 seconds, and GitHub's image proxy can add its own delay. The card updates on its own, but not instantly. Reload the page to fetch a newer one.</p>
+
+  <p><a href="https://github.com/gabriel-b-vitareli/steam-presence">Source code and documentation on GitHub</a></p>
+  <p><small>Not affiliated with Valve. Steam is a trademark of Valve Corporation.</small></p>
+</main>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const flags = ["show_avatar", "show_username", "show_status"];
+  function update() {
+    const id = $("id").value.trim();
+    const valid = /^7656119\d{10}$/.test(id);
+    const q = new URLSearchParams({ id: valid ? id : "76561198000000000" });
+    if ($("theme").value !== "dark") q.set("theme", $("theme").value);
+    if ($("layout").value !== "horizontal") q.set("layout", $("layout").value);
+    for (const f of flags) if (!$(f).checked) q.set(f, "false");
+    $("markdown").textContent = `![SteamPresence](${location.origin}/api/steam?${q})`;
+    const src = valid ? `/api/steam?${q}` : "/example.svg";
+    const img = $("preview");
+    if (img.getAttribute("src") !== src) {
+      img.removeAttribute("height"); img.removeAttribute("width");
+      img.src = src;
+      img.alt = valid ? "Your SteamPresence card" : "Example card (illustrative data)";
+    }
+    $("message").textContent = valid ? "" : "The card above is an example. Enter your SteamID64 to preview yours.";
+  }
+  document.querySelectorAll("input,select").forEach((el) => el.addEventListener("input", update));
+  $("copy").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText($("markdown").textContent); $("message").textContent = "Markdown copied"; }
+    catch { $("message").textContent = "Select the line above and copy it"; }
+  });
+  update();
+</script>
+</body>
+</html>

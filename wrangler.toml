@@ -1,0 +1,25 @@
+name = "steampresence"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+# Static landing page. Requests that match no file fall through to the Worker.
+[assets]
+directory = "./public"
+
+# Workers Caching: answers repeat requests before the Worker runs.
+# Unlike the Cache API, it also works on *.workers.dev.
+[cache]
+enabled = true
+
+# Protects the shared Steam API key. Only consulted on cache misses.
+# namespace_id must be unique within your Cloudflare account.
+[[ratelimits]]
+name = "ID_LIMITER"
+namespace_id = "7101"
+simple = { limit = 20, period = 60 }
+
+[[ratelimits]]
+name = "STEAM_LIMITER"
+namespace_id = "7102"
+simple = { limit = 300, period = 60 }
